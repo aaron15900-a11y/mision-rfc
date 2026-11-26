@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Misión RFC · Simulador</title>
+<meta name="theme-color" content="#14306B">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Misión RFC">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<style>
+@font-face{font-family:Archivo;font-weight:400;font-display:swap;src:url(fonts/archivo-latin-400-normal.woff2) format('woff2')}
+@font-face{font-family:Archivo;font-weight:500;font-display:swap;src:url(fonts/archivo-latin-500-normal.woff2) format('woff2')}
+@font-face{font-family:Archivo;font-weight:600;font-display:swap;src:url(fonts/archivo-latin-600-normal.woff2) format('woff2')}
+@font-face{font-family:Archivo;font-weight:700;font-display:swap;src:url(fonts/archivo-latin-700-normal.woff2) format('woff2')}
+@font-face{font-family:Archivo;font-weight:800;font-display:swap;src:url(fonts/archivo-latin-800-normal.woff2) format('woff2')}
+@font-face{font-family:Archivo;font-weight:900;font-display:swap;src:url(fonts/archivo-latin-900-normal.woff2) format('woff2')}
+@font-face{font-family:'Lilita One';font-display:swap;src:url(fonts/lilita-one-latin-400-normal.woff2) format('woff2')}
+@font-face{font-family:'Lilita One';font-display:swap;unicode-range:U+0100-024F;src:url(fonts/lilita-one-latin-ext-400-normal.woff2) format('woff2')}
+@font-face{font-family:'Press Start 2P';font-display:swap;src:url(fonts/press-start-2p-latin-400-normal.woff2) format('woff2')}
+</style>
+<style>
+/* VOICE: juego de prepa con trámite de verdad adentro; rápido, con premio
+   IDEA: una misión de videojuego donde el nivel es el portal de un trámite real
+   PICTURE: Michi, el gato asesor, que reacciona junto a la pantalla del trámite
+   COLOUR and TYPE: azul marino UABC, dorado, azul cielo; Lilita One + Archivo + Press Start 2P
+   LAYOUT: barra con logos y XP; Michi a la izquierda, la pantalla del trámite a la derecha */
+:root{color-scheme:light;--navy:#14306B;--navy2:#0E2250;--sky:#4A8FE0;--gold:#FFC629;--gold2:#F2A900;--ink:#14213D;--mut:#5A6480;--line:#D5DCEB;--ok:#12A15A;--bad:#E0412F;--pink:#FF7EB0}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;color:var(--ink);font:17px/1.45 Archivo,system-ui,sans-serif;overflow-x:clip;background:var(--navy2);background-image:radial-gradient(rgba(255,255,255,.09) 1.6px,transparent 1.6px),radial-gradient(circle at 15% 10%,#2A57B5 0,transparent 45%),radial-gradient(circle at 90% 90%,#1E4CA8 0,transparent 40%);background-size:22px 22px,100% 100%,100% 100%}
+button,input,select{font:inherit;color:var(--ink)}
+:root[data-theme],:root[data-theme=dark]{color-scheme:light}
+.opt,.pc,.opt *,.pc b,.bubble,.data,.gcard,.slot{color:var(--ink)}
+.disp{font-family:'Lilita One',Archivo,sans-serif;font-weight:400}
+.pix{font-family:'Press Start 2P',monospace}
+header{display:flex;align-items:center;gap:12px;padding:max(10px,env(safe-area-inset-top)) max(2.5vw,12px,env(safe-area-inset-right)) 10px max(2.5vw,12px,env(safe-area-inset-left));color:#fff}
+header img{display:block;height:46px;width:auto}
+header .bar{width:2px;height:34px;background:var(--gold)}
+header .t{flex:1;line-height:1.1}header .t b{display:block;font-size:16px}header .t span{font-size:12px;color:#BFD0F5}
+.hud{display:flex;align-items:center;gap:10px}
+.xp{background:#fff;color:var(--navy);border:3px solid #000;border-radius:12px;padding:6px 10px;box-shadow:3px 3px 0 #000;font-size:11px;display:flex;align-items:center;gap:8px;white-space:nowrap}
+.xp i{display:block;width:70px;height:10px;border:2px solid #000;border-radius:4px;background:#E7ECF7;overflow:hidden}.xp i b{display:block;height:100%;width:0;background:var(--ok);transition:width .5s}
+.clock{background:var(--gold);color:#000;border:3px solid #000;border-radius:12px;padding:8px 10px;box-shadow:3px 3px 0 #000;font-size:12px}
+.mute{width:44px;height:44px;border:3px solid #000;border-radius:12px;background:#fff;box-shadow:3px 3px 0 #000;cursor:pointer;display:grid;place-items:center}
+.stage{max-width:1180px;margin:0 auto;padding:6px max(2.5vw,12px) 20px;display:grid;grid-template-columns:270px minmax(0,1fr);gap:22px;align-items:start}
+.michi{position:sticky;top:12px;display:flex;flex-direction:column;align-items:center;gap:0;padding-top:8px}
+.bubble{position:relative;background:#fff;border:4px solid #000;border-radius:20px;padding:14px 16px;font-weight:800;font-size:18px;line-height:1.25;box-shadow:6px 6px 0 #000;margin-bottom:18px;width:100%}
+.bubble:after{content:"";position:absolute;left:50%;bottom:-17px;width:26px;height:26px;background:#fff;border-right:4px solid #000;border-bottom:4px solid #000;transform:translateX(-50%) rotate(45deg)}
+.bubble small{display:block;font-weight:600;font-size:14px;color:var(--mut);margin-top:6px}
+.cat{width:220px;height:220px;object-fit:contain;filter:drop-shadow(5px 0 0 #fff) drop-shadow(-5px 0 0 #fff) drop-shadow(0 5px 0 #fff) drop-shadow(0 -5px 0 #fff) drop-shadow(6px 8px 0 rgba(0,0,0,.35));animation:bob 2.6s ease-in-out infinite}
+.cat.pop{animation:pop .45s ease-out,bob 2.6s ease-in-out .45s infinite}
+.name{margin-top:-6px;background:var(--gold);border:3px solid #000;border-radius:10px;padding:5px 12px;font-size:10px;box-shadow:3px 3px 0 #000}
+@keyframes bob{50%{transform:translateY(-8px) rotate(-1.5deg)}}
+@keyframes pop{0%{transform:scale(.6) rotate(-8deg)}70%{transform:scale(1.08)}100%{transform:scale(1)}}
+.screen{background:#fff;border:4px solid #000;border-radius:24px;box-shadow:10px 10px 0 #000;overflow:hidden;animation:in .35s ease-out}
+@keyframes in{from{opacity:0;transform:translateY(14px)}}
+.chrome{display:flex;align-items:center;gap:8px;background:#EEF2FB;border-bottom:3px solid #000;padding:9px 14px}
+.chrome .d{width:12px;height:12px;border-radius:50%;border:2px solid #000}
+.chrome .url{flex:1;background:#fff;border:2px solid #C5CFE6;border-radius:8px;padding:4px 10px;font-size:13px;font-weight:700;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.portal{background:var(--navy);color:#fff;padding:12px 22px;display:flex;justify-content:space-between;align-items:center;gap:10px;font-weight:800}
+.portal span{font-size:13px;color:#BFD0F5;font-weight:600}
+.inner{padding:clamp(18px,3vw,28px)}
+.steps{display:flex;gap:4px;margin-bottom:16px}
+.steps span{flex:1;height:10px;border-radius:999px;background:#E3E8F3;border:2px solid #000}.steps span.done{background:var(--ok)}.steps span.on{background:var(--gold)}
+.stepname{font-size:10px;color:var(--mut);margin-bottom:6px}
+h1{font-size:clamp(34px,5vw,58px);line-height:.98;margin:0;color:#fff;text-wrap:balance}
+h2{font-size:clamp(26px,3vw,32px);line-height:1.05;margin:0 0 6px;color:var(--navy)}
+.lead{color:var(--mut);margin:0 0 16px}
+.hero{display:flex;flex-direction:column;gap:6px;margin-bottom:16px}
+.hero .tag{align-self:flex-start;background:var(--gold);color:#000;border:3px solid #000;border-radius:10px;padding:7px 10px;font-size:11px;box-shadow:3px 3px 0 #000;transform:rotate(-2deg)}
+.hero p{color:#D6E0F7;margin:4px 0 0;font-size:18px}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:14px}
+.pc{position:relative;text-align:left;background:#fff;border:4px solid #000;border-radius:18px;padding:12px;cursor:pointer;box-shadow:6px 6px 0 #000;transition:transform .15s,box-shadow .15s;display:flex;flex-direction:column;gap:8px}
+.pc:hover,.pc:focus-visible{transform:translate(-2px,-3px) rotate(-1deg);box-shadow:9px 9px 0 #000;outline:none}
+.av{width:54px;height:54px;border-radius:14px;border:3px solid #000;display:grid;place-items:center;font-size:24px;color:#000}
+.pc b{font-size:17px;line-height:1.1}.pc span{font-size:13px;color:var(--mut)}.pc .av{font-size:26px;color:#000}.pc .age{font-size:9px}
+.age{position:absolute;right:10px;top:10px;font-size:9px;border:2px solid #000;border-radius:8px;padding:5px 6px;background:#E3E8F3}
+.age.mayor{background:var(--ok);color:#fff}
+.opt{display:flex;align-items:center;gap:14px;width:100%;text-align:left;background:#fff;border:3px solid #000;border-radius:16px;padding:14px 16px;margin:0 0 12px;cursor:pointer;font-weight:800;font-size:18px;box-shadow:4px 4px 0 #000;min-height:64px}
+.opt .ic{width:42px;height:42px;border-radius:12px;border:3px solid #000;display:grid;place-items:center;flex:none;font-size:20px}
+.opt:hover{transform:translate(-1px,-2px)}
+.opt.right{background:#DDF6E8}.opt.wrong{background:#FDE3DF}
+label{display:block;font-size:14px;font-weight:800;color:var(--navy);margin:14px 0 6px}
+input,select{width:100%;height:54px;border:3px solid #000;border-radius:12px;padding:0 14px;font-size:19px;font-weight:600;background:#fff;color:var(--ink)}
+input:focus,select:focus{outline:none;box-shadow:0 0 0 4px var(--gold)}
+input.err{border-color:var(--bad);background:#FFF1EF}
+input.good{border-color:var(--ok);background:#F0FBF5}
+.count{font-size:13px;color:var(--mut);margin-top:4px;text-align:right}
+.row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 14px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:58px;padding:0 26px;border:3px solid #000;border-radius:14px;background:var(--navy);color:#fff;font-weight:900;font-size:19px;cursor:pointer;box-shadow:4px 4px 0 #000;transition:transform .1s,box-shadow .1s}
+.btn:active{transform:translate(3px,3px);box-shadow:1px 1px 0 #000}
+.btn.alt{background:#fff;color:var(--navy)}.btn.gold{background:var(--gold);color:#000}.btn.sel{background:var(--sky);color:#fff}
+.btn:focus-visible,.opt:focus-visible,.pc:focus-visible,.tile:focus-visible{outline:4px solid var(--gold);outline-offset:3px}
+.actions{display:flex;gap:12px;justify-content:space-between;flex-wrap:wrap;margin-top:22px}
+.msg{border:3px solid #000;border-radius:14px;padding:12px 14px;margin-top:14px;font-size:16px;font-weight:600}
+.msg.ok{background:#DDF6E8}.msg.bad{background:#FDE3DF}.msg.info{background:#E6EEFC}
+.captcha{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.code{font-size:30px;font-weight:900;letter-spacing:.3em;padding:6px 16px;border:3px solid #000;border-radius:12px;background:repeating-linear-gradient(135deg,#FFF4D0 0 8px,#FFE7A3 8px 16px);color:var(--navy);font-style:italic;user-select:none;transform:skewX(-6deg)}
+.data{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 18px;background:#F3F6FC;border:3px solid #000;border-radius:14px;padding:14px 16px}
+.data div{font-size:16px;font-weight:700}.data span{display:block;font-size:12px;color:var(--mut);font-weight:700}
+.check{display:flex;gap:12px;align-items:center;margin-top:16px;font-weight:800;cursor:pointer;font-size:18px}
+.check input{width:30px;height:30px;flex:none;accent-color:var(--ok)}
+.chips{display:flex;gap:10px;flex-wrap:wrap}
+.slots{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0}
+.slot{min-width:70px;height:74px;border:3px dashed #9AA7C4;border-radius:14px;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:30px;color:var(--navy);padding:0 8px;background:#F7F9FD}
+.slot small{font-family:Archivo,sans-serif;font-size:10px;color:var(--mut);font-weight:800;line-height:1}
+.slot.f{border:3px solid #000;background:#DDF6E8;animation:pop .35s}.slot.cur{border:3px solid var(--gold2);background:#FFF6D6}
+.slot.hc{border:3px solid #000;background:var(--gold)}
+.tiles{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+.tile{min-width:70px;height:62px;border:3px solid #000;border-radius:14px;background:var(--sky);color:#fff;font-size:28px;cursor:pointer;padding:0 14px;box-shadow:4px 4px 0 #000}
+.tile:nth-child(3n){background:var(--pink);color:#000}.tile:nth-child(4n){background:var(--gold);color:#000}
+.tile[disabled]{opacity:.18;cursor:default;box-shadow:none}
+.shake{animation:sh .35s}@keyframes sh{25%{transform:translateX(-7px)}75%{transform:translateX(7px)}}
+.load{display:flex;flex-direction:column;gap:14px;padding:20px 0}
+.lbar{height:26px;border:3px solid #000;border-radius:10px;overflow:hidden;background:#E3E8F3}.lbar b{display:block;height:100%;width:0;background:repeating-linear-gradient(45deg,var(--ok) 0 14px,#18B868 14px 28px);transition:width 2.2s linear}
+.lst{display:flex;flex-direction:column;gap:6px;font-weight:700;color:var(--mut)}.lst .on{color:var(--ok)}
+.cedula{border:4px solid #000;border-radius:18px;overflow:hidden;background:#fff;box-shadow:6px 6px 0 var(--gold);animation:flip .7s ease-out}
+@keyframes flip{from{transform:perspective(800px) rotateY(80deg);opacity:0}}
+.cedula .top{background:var(--navy);color:#fff;padding:10px 16px;display:flex;justify-content:space-between;align-items:center;font-weight:800;font-size:14px}
+.cedula .body{display:flex;gap:18px;padding:16px;align-items:center;flex-wrap:wrap}
+.rfc{font-size:clamp(30px,4.6vw,44px);font-weight:900;letter-spacing:.05em;color:var(--navy)}
+.rfc em{font-style:normal;background:var(--gold);border-radius:6px;padding:0 4px}
+.big10{font-size:clamp(32px,5.4vw,52px);letter-spacing:.1em;background:#FFF4D0;border:4px dashed #000;border-radius:16px;padding:10px 16px;text-align:center;color:var(--navy);margin-top:10px}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:14px}
+.stats div{border:3px solid #000;border-radius:14px;padding:10px;text-align:center;background:#F3F6FC}.stats b{display:block;font-size:26px}.stats span{font-size:12px;color:var(--mut);font-weight:700}
+.badge{display:inline-flex;align-items:center;gap:10px;background:#000;color:#fff;border-radius:999px;padding:8px 14px 8px 8px;font-weight:800;border:3px solid var(--gold)}
+.badge i{width:30px;height:30px;border-radius:50%;background:var(--gold);color:#000;display:grid;place-items:center;font-style:normal}
+.top5{margin-top:14px;border:3px solid #000;border-radius:14px;overflow:hidden}
+.top5 div{display:flex;justify-content:space-between;padding:8px 14px;border-top:2px solid #E3E8F3;font-weight:700}.top5 div:first-child{border-top:0;background:var(--navy);color:#fff;font-size:11px}
+.top5 .me{background:#FFF4D0}
+.gtop{display:flex;justify-content:space-between;align-items:center;font-size:12px}
+.timer{height:16px;border:3px solid #000;border-radius:999px;overflow:hidden;background:#E3E8F3;margin:10px 0}.timer i{display:block;height:100%;background:var(--gold);width:100%;transition:width 1s linear}
+.gcard{min-height:170px;display:flex;align-items:center;justify-content:center;text-align:center;font-size:clamp(21px,2.8vw,28px);font-weight:900;line-height:1.2;border:4px solid #000;border-radius:20px;padding:20px;background:#fff;box-shadow:6px 6px 0 #000;animation:in .25s}
+.gbtns{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:16px}
+.gbtns .btn{height:78px;font-size:24px}
+.btn.safe{background:var(--ok)}.btn.fraud{background:var(--bad)}
+.combo{text-align:center;font-weight:900;min-height:26px;margin-top:10px}
+.toast{position:fixed;left:50%;top:84px;transform:translateX(-50%);background:var(--ok);color:#fff;border:3px solid #000;border-radius:12px;padding:8px 14px;font-size:12px;box-shadow:4px 4px 0 #000;z-index:20;animation:up 1.1s ease-out forwards;pointer-events:none}
+@keyframes up{0%{opacity:0;transform:translate(-50%,10px)}20%{opacity:1;transform:translate(-50%,0)}100%{opacity:0;transform:translate(-50%,-30px)}}
+#fx{position:fixed;inset:0;pointer-events:none;z-index:30}
+footer{text-align:center;color:#9FB2DD;font-size:12px;padding:0 12px 18px}
+@media(max-width:820px){.stage{grid-template-columns:minmax(0,1fr)}.michi{position:static;flex-direction:row;align-items:flex-end;gap:12px}.michi .cat{width:110px;height:110px}.bubble{margin:0 0 0;font-size:16px}.bubble:after{left:-14px;bottom:24px;transform:rotate(135deg)}.name{display:none}}
+@media(max-width:600px){.row,.data{grid-template-columns:minmax(0,1fr)}header .t span,.xp i{display:none}header img{height:36px}.stats{grid-template-columns:minmax(0,1fr)}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<header>
+<img src="escudo.png" alt="Escudo de la Universidad Autónoma de Baja California">
+<img src="fcasi.png" alt="Facultad de Ciencias Administrativas, Sociales e Ingeniería">
+<span class="bar"></span>
+<div class="t"><b>Módulo de Servicios Tributarios</b><span>Ventanilla 1 · Simulador educativo</span></div>
+<div class="hud">
+<div class="xp pix" aria-live="polite"><span id="xpn">XP 0</span><i><b id="xpb"></b></i></div>
+<div class="clock pix" id="clk">0:00</div>
+<button class="mute" id="mute" aria-label="Silenciar sonidos"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#000" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h4l5 4V5L8 9z"/><path id="wv" d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></svg></button>
+</div>
+</header>
+<div class="stage">
+<aside class="michi" aria-live="polite"><div class="bubble" id="say"></div><img class="cat" id="cat" src="michi-feliz.webp" alt="Michi, el gato asesor"><span class="name pix">MICHI · ASESOR</span></aside>
+<main id="app"></main>
+</div>
+<footer>Feria Fiscal UABC 2026 · FCASI · Simulación con datos ficticios. El trámite real es gratis en sat.gob.mx</footer>
+<canvas id="fx"></canvas>
+<script>
+{
+const P=[{"n":1,"rfc":"RACD070314H51","curp":"RACD070314HBCMSGA4","nom":"DIEGO","ap1":"RAMÍREZ","ap2":"CASTRO","cp":"22000","calle":"CALLE DE LOS OLIVOS","num":"1450","col":"CENTRO","mun":"TIJUANA"},{"n":2,"rfc":"SOMV0807022K8","curp":"SOMV080702MBCTDLA7","nom":"VALERIA","ap1":"SOTO","ap2":"MEDINA","cp":"21000","calle":"AVENIDA DEL SOL","num":"287","col":"CENTRO","mun":"MEXICALI"},{"n":3,"rfc":"NAFA090521TQ3","curp":"NAFA090521HBCVLNA2","nom":"ÁNGEL","ap1":"NAVARRO","ap2":"FÉLIX","cp":"22800","calle":"CALLE MARINEROS","num":"932","col":"CENTRO","mun":"ENSENADA"},{"n":4,"rfc":"LORX0712307N4","curp":"LORX071230MBCPZMA9","nom":"XIMENA","ap1":"LÓPEZ","ap2":"RUIZ","cp":"22710","calle":"CALLE GAVIOTAS","num":"56","col":"CENTRO","mun":"PLAYAS DE ROSARITO"},{"n":5,"rfc":"HEDL100109B92","curp":"HEDL100109HBCRMSA3","nom":"LUIS","ap1":"HERRERA","ap2":"DOMÍNGUEZ","cp":"21400","calle":"CALLE ENCINOS","num":"318","col":"CENTRO","mun":"TECATE"},{"n":6,"rfc":"OEPF080917JD6","curp":"OEPF080917MBCLXRA6","nom":"FERNANDA","ap1":"OLVERA","ap2":"PEÑA","cp":"22100","calle":"CALLE JACARANDAS","num":"2210","col":"LAS FLORES","mun":"TIJUANA"},{"n":7,"rfc":"CUVE0912055RZ","curp":"CUVE091205HBCRGMA1","nom":"EMILIANO","ap1":"CRUZ","ap2":"VEGA","cp":"21100","calle":"CALLE PALO VERDE","num":"744","col":"LOS PINOS","mun":"MEXICALI"},{"n":8,"rfc":"AUIR080226M83","curp":"AUIR080226MBCGBNA5","nom":"RENATA","ap1":"AGUILAR","ap2":"IBARRA","cp":"22870","calle":"CALLE ROBLES","num":"415","col":"VALLE VERDE","mun":"ENSENADA"}];
+const COL=['#FFC629','#4A8FE0','#FF7EB0','#3DD68C','#FF8A3D','#B49CFF','#5CD6E0','#FF6B6B'];
+const MESES=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
+const HOY=new Date(2026,10,26);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const cap=s=>s.toLowerCase().replace(/(^|\s)\p{L}/gu,m=>m.toUpperCase());
+const plain=s=>s.normalize('NFD').replace(/[̀-ͯ]/g,'');
+P.forEach(p=>{const yy=+p.curp.slice(4,6),mm=+p.curp.slice(6,8),dd=+p.curp.slice(8,10);
+  let a=HOY.getFullYear()-(2000+yy);if(HOY<new Date(HOY.getFullYear(),mm-1,dd))a--;p.edad=a;
+  p.nacTxt=`${dd} de ${MESES[mm-1]} de ${2000+yy}`;p.sexo=p.curp[10]==='H'?'Hombre':'Mujer';p.full=`${p.nom} ${p.ap1} ${p.ap2}`;
+  p.correo=plain(p.nom).toLowerCase()+'.'+plain(p.ap1).toLowerCase()+'@ejemplo.mx';p.ini=p.nom[0]+p.ap1[0];});
+const app=document.getElementById('app'),sayEl=document.getElementById('say'),catEl=document.getElementById('cat');
+let S={},XP=0,t0=0,tick=null,muted=false,AC=null;
+/* sonido */
+function snd(kind){if(muted)return;try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();const seq={ok:[[660,.08],[880,.12]],bad:[[220,.18]],win:[[523,.1],[659,.1],[784,.1],[1047,.25]],tap:[[520,.04]]}[kind]||[];let t=AC.currentTime;
+  seq.forEach(([f,d])=>{const o=AC.createOscillator(),g=AC.createGain();o.type=kind==='bad'?'sawtooth':'square';o.frequency.value=f;g.gain.setValueAtTime(.06,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g);g.connect(AC.destination);o.start(t);o.stop(t+d);t+=d;});}catch(e){}}
+document.getElementById('mute').onclick=()=>{muted=!muted;document.getElementById('wv').style.display=muted?'none':'';document.getElementById('mute').setAttribute('aria-label',muted?'Activar sonidos':'Silenciar sonidos');};
+/* Michi */
+const CATS={feliz:'michi-feliz.webp',exito:'michi-exito.webp',error:'michi-error.webp',espera:'michi-espera.webp',grito:'michi-grito.webp',wow:'michi-wow.webp'};
+function say(txt,mood='feliz',small=''){sayEl.innerHTML=esc(txt)+(small?`<small>${esc(small)}</small>`:'');const src=CATS[mood];if(!catEl.src.endsWith(src)){catEl.src=src;}catEl.classList.remove('pop');void catEl.offsetWidth;catEl.classList.add('pop');}
+/* XP y reloj */
+function addXP(n,why){XP+=n;document.getElementById('xpn').textContent='XP '+XP;document.getElementById('xpb').style.width=Math.min(100,XP/120*100)+'%';const t=document.createElement('div');t.className='toast pix';t.textContent=`+${n} XP ${why||''}`;document.body.appendChild(t);setTimeout(()=>t.remove(),1200);}
+const fmt=s=>Math.floor(s/60)+':'+String(s%60).padStart(2,'0');
+function startClock(){t0=Date.now();clearInterval(tick);tick=setInterval(()=>{document.getElementById('clk').textContent=fmt(Math.floor((Date.now()-t0)/1000));},1000);}
+function stopClock(){clearInterval(tick);return Math.floor((Date.now()-t0)/1000);}
+/* confeti */
+const fx=document.getElementById('fx'),cx=fx.getContext('2d');
+function confetti(){if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;fx.width=innerWidth;fx.height=innerHeight;const ps=Array.from({length:160},()=>({x:innerWidth/2,y:innerHeight*.35,vx:(Math.random()-.5)*16,vy:-Math.random()*14-4,r:Math.random()*360,c:COL[Math.floor(Math.random()*COL.length)],s:6+Math.random()*8}));let f=0;
+  (function loop(){cx.clearRect(0,0,fx.width,fx.height);ps.forEach(p=>{p.vy+=.45;p.x+=p.vx;p.y+=p.vy;p.r+=8;cx.save();cx.translate(p.x,p.y);cx.rotate(p.r*Math.PI/180);cx.fillStyle=p.c;cx.fillRect(-p.s/2,-p.s/4,p.s,p.s/2);cx.restore();});if(++f<150)requestAnimationFrame(loop);else cx.clearRect(0,0,fx.width,fx.height);})();}
+/* armazón */
+const STEPS=['Tu caso','CURP','Datos','Domicilio','Contacto','Tu clave','Acuse'];
+const frame=(i,body)=>`<div class="screen"><div class="chrome"><span class="d" style="background:#FF6B6B"></span><span class="d" style="background:#FFC629"></span><span class="d" style="background:#3DD68C"></span><span class="url">simulador.fcasi/tramites/inscripcion-rfc-con-curp</span></div>
+<div class="portal"><span style="color:#fff;font-size:16px">Trámites del RFC</span><span>Inscripción con CURP · Simulación</span></div>
+<div class="inner"><div class="stepname pix">PASO ${i+1} DE 7 · ${STEPS[i].toUpperCase()}</div><div class="steps">${STEPS.map((s,k)=>`<span class="${k<i?'done':k===i?'on':''}" title="${s}"></span>`).join('')}</div>${body}</div></div>`;
+const code=()=>Array.from({length:5},()=>'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[Math.floor(Math.random()*32)]).join('');
+function go(html){app.innerHTML=html;window.scrollTo({top:0,behavior:'smooth'});const f=app.querySelector('[data-focus]');if(f)setTimeout(()=>f.focus(),50);}
+const $=id=>document.getElementById(id);
+
+function inicio(){S={};XP=0;addXP(0);document.querySelectorAll('.toast').forEach(t=>t.remove());clearInterval(tick);$('clk').textContent='0:00';
+go(`<div class="hero"><span class="tag disp" style="font-size:18px;padding:4px 12px">Misión RFC</span><h1 class="disp">Saca tu RFC antes que nadie</h1><p>Elige el personaje de tu tarjeta. El reloj empieza cuando lo toques.</p></div>
+<div class="cards">${P.map((p,i)=>`<button class="pc" data-p="${i}"><span class="age pix ${p.edad>=18?'mayor':''}">${p.edad} AÑOS</span><span class="av disp" style="background:${COL[i]}">${esc(p.ini)}</span><b>${esc(cap(p.nom))}<br>${esc(cap(p.ap1))}</b><span>${esc(cap(p.mun))}</span></button>`).join('')}</div>`);
+say('¡Hola! Soy Michi, tu asesor fiscal. ¿Listo para tu primer trámite?','feliz','Elige tu personaje para empezar.');
+app.querySelectorAll('.pc').forEach(b=>b.onclick=()=>{S.p=P[+b.dataset.p];S.errs=0;snd('tap');startClock();caso();});}
+
+function caso(){const p=S.p;const ok=p.edad>=18?'linea':'oficina';
+go(frame(0,`<h2>¿Cómo te toca sacar tu RFC?</h2><p class="lead">${esc(cap(p.nom))} tiene <b>${p.edad} años</b> y va a empezar a trabajar.</p>
+<button class="opt" data-a="linea"><span class="ic" style="background:#E6EEFC"></span>En línea, solo con mi CURP</button>
+<button class="opt" data-a="oficina"><span class="ic" style="background:#FFF4D0"></span>En una oficina del SAT, con cita</button>
+<button class="opt" data-a="no"><span class="ic" style="background:#FDE3DF"></span>Todavía no puedo sacarlo</button><div id="fb"></div>`));
+app.querySelectorAll('.opt .ic').forEach((e,i)=>e.innerHTML=['<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#000" stroke-width="2.4"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg>','<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#000" stroke-width="2.4"><path d="M4 21V8l8-5 8 5v13M2 21h20M9 21v-6h6v6"/></svg>','<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#000" stroke-width="2.4"><circle cx="12" cy="12" r="9"/><path d="M6 6l12 12"/></svg>'][i]);
+say('Primero lo primero: ¿cómo te toca a ti?','feliz','Fíjate en la edad de tu personaje.');
+app.querySelectorAll('.opt').forEach(b=>b.onclick=()=>{const a=b.dataset.a,fb=$('fb');app.querySelectorAll('.opt').forEach(x=>x.classList.remove('right','wrong'));
+  if(a===ok){b.classList.add('right');snd('ok');addXP(15,'¡Bien!');S.via=ok;
+    say(ok==='linea'?'¡Exacto! Desde los 18 es en línea, gratis y solo con tu CURP.':'¡Exacto! Con 16 o 17, si vas a trabajar, vas a una oficina con cita.','exito');
+    fb.innerHTML=`<div class="actions"><span></span><button class="btn gold" id="sig">Continuar</button></div>`;$('sig').onclick=ok==='linea'?curp:cita;}
+  else{b.classList.add('wrong','shake');snd('bad');S.errs++;say(a==='no'?'¡Sí puedes! Desde los 16 años, si vas a trabajar, ya te inscribes.':ok==='linea'?`Con ${p.edad} años ya no necesitas cita.`:'En línea es hasta los 18. Intenta otra vez.','error');}});}
+
+function cita(){const p=S.p;const of=['PLAYAS DE ROSARITO','TECATE'].includes(p.mun)?'Tijuana':cap(p.mun);
+go(frame(0,`<h2>Agenda tu cita</h2><p class="lead">En la vida real es gratis en citas.sat.gob.mx.</p>
+<label for="of">Oficina</label><select id="of"><option>Oficina del SAT en ${esc(of)}</option></select>
+<label>Día</label><div class="chips">${['Lun 7 dic','Mar 8 dic','Mié 9 dic'].map(d=>`<button class="btn alt" data-d="${d}">${d}</button>`).join('')}</div>
+<label>Hora</label><div class="chips">${['9:00','10:30','12:00'].map(h=>`<button class="btn alt" data-h="${h}">${h}</button>`).join('')}</div><div id="fb"></div>`));
+say('Con 16 o 17 años necesitas cita. ¡Y es gratis!','feliz','Elige un día y una hora.');
+const sel={};const chk=()=>{if(sel.d&&sel.h){snd('ok');addXP(10,'Cita');say('¡Cita lista! Ya llegaste a la oficina: capturemos tus datos.','exito');
+  $('fb').innerHTML=`<div class="msg ok">Cita confirmada: <b>${sel.d} · ${sel.h}</b>. Lleva tu CURP y una identificación.</div><div class="actions"><span></span><button class="btn gold" id="sig">Empezar captura</button></div>`;$('sig').onclick=curp;}};
+app.querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>{snd('tap');app.querySelectorAll('[data-d]').forEach(x=>x.className='btn alt');b.className='btn sel';sel.d=b.dataset.d;chk();});
+app.querySelectorAll('[data-h]').forEach(b=>b.onclick=()=>{snd('tap');app.querySelectorAll('[data-h]').forEach(x=>x.className='btn alt');b.className='btn sel';sel.h=b.dataset.h;chk();});}
+
+function curp(){S.cap=code();let fails=0;
+go(frame(1,`<h2>Inscripción en el RFC con CURP</h2><p class="lead">Escríbela tal como viene en tu tarjeta.</p>
+<form id="f" novalidate><label for="c">CURP</label><input id="c" maxlength="18" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="18 caracteres" data-focus><div class="count" id="cn">0 / 18</div>
+<label for="k">Escribe el código de la imagen</label><div class="captcha"><span class="code" aria-label="Código ${S.cap.split('').join(' ')}">${S.cap}</span><input id="k" maxlength="5" autocomplete="off" autocapitalize="characters" style="max-width:200px"></div>
+<div id="fb"></div><div class="actions"><button type="button" class="btn alt" id="atras">Salir</button><button class="btn gold">Continuar</button></div></form>`));
+say('Tu CURP tiene 18 caracteres. Cópiala con calma, letra por letra.','feliz','Los primeros 10 serán tu RFC.');
+const c=$('c'),k=$('k');
+c.oninput=()=>{c.value=c.value.toUpperCase().replace(/[^A-Z0-9Ñ]/g,'');$('cn').textContent=c.value.length+' / 18';c.classList.toggle('good',c.value===S.p.curp);c.classList.remove('err');};
+k.oninput=()=>{k.value=k.value.toUpperCase();k.classList.toggle('good',k.value===S.cap);};
+$('atras').onclick=inicio;
+$('f').onsubmit=e=>{e.preventDefault();const fb=$('fb');
+  if(c.value!==S.p.curp){fails++;S.errs++;snd('bad');c.classList.add('err','shake');setTimeout(()=>c.classList.remove('shake'),400);say('Mmm… esa CURP no coincide. Revisa letra por letra.','error');
+    fb.innerHTML=fails>=2?`<div class="msg bad">¿Te ayudo? <button type="button" class="btn alt" id="ay" style="height:44px;margin-left:8px">Ayuda del asesor</button></div>`:'';const ay=$('ay');if(ay)ay.onclick=()=>{c.value=S.p.curp;c.oninput();fb.innerHTML='';};return;}
+  if(k.value!==S.cap){snd('bad');k.classList.add('err');say('El código no coincide. ¡Fíjate en cada letra!','error');return;}
+  snd('ok');addXP(15,'CURP');datos();};}
+
+function datos(){const p=S.p;
+go(frame(2,`<h2>Confirma tus datos personales</h2><p class="lead">El sistema los leyó de tu CURP.</p>
+<div class="data"><div><span>Nombre(s)</span>${esc(p.nom)}</div><div><span>Primer apellido</span>${esc(p.ap1)}</div><div><span>Segundo apellido</span>${esc(p.ap2)}</div><div><span>Fecha de nacimiento</span>${esc(p.nacTxt)}</div><div><span>Sexo</span>${p.sexo}</div><div><span>Entidad de nacimiento</span>Baja California</div></div>
+<label class="check"><input type="checkbox" id="ok"> Mis datos son correctos</label><div id="fb"></div>
+<div class="actions"><button class="btn alt" id="atras">Regresar</button><button class="btn gold" id="sig">Continuar</button></div>`));
+say('¡El sistema leyó tu CURP solito! ¿Todo está bien?','wow','Fíjate en tu fecha de nacimiento.');
+$('atras').onclick=curp;$('sig').onclick=()=>{if(!$('ok').checked){snd('bad');say('Marca la casilla para confirmar.','error');return;}snd('ok');addXP(10,'Datos');dom();};}
+
+function dom(){const p=S.p;
+go(frame(3,`<h2>Tu domicilio</h2><p class="lead">Tu personaje vive en ${esc(cap(p.mun))}. Su código postal es <b>${p.cp}</b>.</p>
+<form id="f" novalidate><div class="row"><div><label for="cp">Código postal</label><input id="cp" inputmode="numeric" maxlength="5" autocomplete="off" data-focus></div>
+<div><label for="col">Colonia</label><select id="col" disabled><option>Escribe tu C.P.</option></select></div></div>
+<div class="row"><div><label for="ca">Calle</label><input id="ca" value="${esc(p.calle)}"></div><div><label for="nu">Número exterior</label><input id="nu" value="${esc(p.num)}"></div></div>
+<label for="mu">Municipio y estado</label><input id="mu" readonly>
+<div class="actions"><button type="button" class="btn alt" id="atras">Regresar</button><button class="btn gold">Continuar</button></div></form>`));
+say('Escribe tu código postal y mira cómo se llena lo demás.','feliz','Este dato sale en tu Constancia, ¡no lo olvides!');
+const cp=$('cp'),col=$('col'),mu=$('mu');
+cp.oninput=()=>{cp.value=cp.value.replace(/\D/g,'');cp.classList.remove('err');if(cp.value===p.cp){snd('tap');cp.classList.add('good');col.disabled=false;col.innerHTML=`<option>${esc(p.col)}</option>`;mu.value=cap(p.mun)+', Baja California';}else{cp.classList.remove('good');col.disabled=true;col.innerHTML='<option>Escribe tu C.P.</option>';mu.value='';}};
+$('atras').onclick=datos;$('f').onsubmit=e=>{e.preventDefault();if(cp.value!==p.cp){snd('bad');cp.classList.add('err');say('Ese código postal no es el de tu personaje.','error');return;}snd('ok');addXP(10,'Domicilio');contacto();};}
+
+function contacto(){const p=S.p;
+go(frame(4,`<h2>Medios de contacto</h2><p class="lead">Usa los datos de ejemplo, nunca los tuyos.</p>
+<form id="f" novalidate><label for="em">Correo electrónico</label><input id="em" type="email" value="${esc(p.correo)}"><label for="te">Celular</label><input id="te" inputmode="numeric" value="664 000 00${String(p.n).padStart(2,'0')}">
+<div class="actions"><button type="button" class="btn alt" id="atras">Regresar</button><button class="btn gold">Continuar</button></div></form>`));
+say('Aquí te llegan los avisos del SAT y con este correo activas tu Buzón Tributario.','feliz');
+$('atras').onclick=dom;$('f').onsubmit=e=>{e.preventDefault();snd('ok');addXP(5,'Contacto');clave();};}
+
+function clave(){const p=S.p,r=p.rfc;const parts=[[r.slice(0,2),'1er apellido'],[r[2],'2º apellido'],[r[3],'Nombre'],[r.slice(4,6),'Año'],[r.slice(6,8),'Mes'],[r.slice(8,10),'Día']];
+const a2=plain(p.ap1).slice(0,2);const dec=[a2===r.slice(0,2)?p.ap1[0]+p.ap2[0]:a2,'20'+r.slice(4,6),plain(p.nom)[1]];
+const tiles=[...parts.map(x=>x[0]),...dec].sort(()=>Math.random()-.5);let pos=0;
+const PIS=['La 1ª letra de tu primer apellido y su primera vocal de adentro.','La inicial de tu segundo apellido.','La inicial de tu nombre.','Solo los últimos 2 dígitos del año.','El mes, con 2 dígitos.','El día, con 2 dígitos.'];
+go(frame(5,`<h2>Arma tu clave</h2><p class="lead">Toca las piezas en orden. Pista: empieza igual que tu CURP, <b>${esc(p.curp.slice(0,4))}…</b></p>
+<div class="slots disp">${parts.map((x,k)=>`<div class="slot${k===0?' cur':''}" id="s${k}"><span></span><small>${x[1]}</small></div>`).join('')}<div class="slot hc"><span>???</span><small>Homoclave</small></div></div>
+<div class="tiles disp">${tiles.map(t=>`<button class="tile" data-t="${esc(t)}">${esc(t)}</button>`).join('')}</div><div id="fb"></div>`));
+say('¡La parte divertida! Arma los 10 caracteres de tu RFC.','wow',PIS[0]);
+app.querySelectorAll('.tile').forEach(b=>b.onclick=()=>{if(pos>=parts.length)return;
+  if(b.dataset.t===parts[pos][0]){snd('ok');const s=$('s'+pos);s.firstChild.textContent=b.dataset.t;s.className='slot f';b.disabled=true;pos++;const n=$('s'+pos);if(n)n.classList.add('cur');
+    if(pos<parts.length)say('¡Eso! Sigue así.','exito',PIS[pos]);
+    else{addXP(25,'¡Clave!');say(`¡Tu clave es ${r.slice(0,10)}! Ahora el sistema te asigna la homoclave.`,'exito');$('fb').innerHTML=`<div class="actions"><span></span><button class="btn gold" id="env">Enviar solicitud</button></div>`;$('env').onclick=proc;}}
+  else{snd('bad');S.errs++;b.classList.add('shake');setTimeout(()=>b.classList.remove('shake'),400);say(`Esa no va en “${parts[pos][1]}”.`,'error',PIS[pos]);}});}
+
+function proc(){go(frame(5,`<div class="load"><h2>Procesando tu solicitud…</h2><div class="lbar"><b id="lb"></b></div><div class="lst" id="ls"><span>Validando tu CURP</span><span>Asignando tu homoclave</span><span>Generando tu acuse</span></div></div>`));
+say('Procesando… no me distraigas.','espera');requestAnimationFrame(()=>requestAnimationFrame(()=>{$('lb').style.width='100%';}));
+const ls=$('ls').children;[0,1,2].forEach(i=>setTimeout(()=>{ls[i].classList.add('on');ls[i].textContent='✓ '+ls[i].textContent;snd('tap');},500+i*650));setTimeout(acuse,2500);}
+
+function qr(seed){let s=seed.split('').reduce((a,c)=>a*31+c.charCodeAt(0)|0,7);const r=()=>(s=s*1103515245+12345|0,(s>>>16)%100);const n=21,c=5;let o='';
+for(let y=0;y<n;y++)for(let x=0;x<n;x++){const f=(x<7&&y<7)||(x>=n-7&&y<7)||(x<7&&y>=n-7);if(!f&&r()<48)o+=`<rect x="${x*c}" y="${y*c}" width="${c}" height="${c}"/>`;}
+const F=(x,y)=>`<rect x="${x*c}" y="${y*c}" width="${7*c}" height="${7*c}"/><rect x="${(x+1)*c}" y="${(y+1)*c}" width="${5*c}" height="${5*c}" fill="#fff"/><rect x="${(x+2)*c}" y="${(y+2)*c}" width="${3*c}" height="${3*c}"/>`;
+return `<svg width="${n*c}" height="${n*c}" viewBox="0 0 ${n*c} ${n*c}" fill="#14306B" role="img" aria-label="Código QR de ejemplo">${o}${F(0,0)}${F(n-7,0)}${F(0,n-7)}</svg>`;}
+
+function best(p,secs){let L=[];try{L=JSON.parse(localStorage.getItem('misionrfc')||'[]');}catch(e){}const me={n:cap(p.nom)+' '+cap(p.ap1)[0]+'.',s:secs,id:Date.now()};L.push(me);L.sort((a,b)=>a.s-b.s);L=L.slice(0,5);try{localStorage.setItem('misionrfc',JSON.stringify(L));}catch(e){}return {L,me};}
+
+function acuse(){const p=S.p,r=p.rfc,secs=stopClock();const bonus=Math.max(0,40-S.errs*10);addXP(bonus,'Precisión');const {L,me}=best(p,secs);
+go(frame(6,`<div class="msg ok" style="margin:0 0 16px">Tu inscripción en el RFC quedó registrada. Folio RF${202611260000+p.n*137}.</div>
+<div class="cedula"><div class="top"><span>CÉDULA DE IDENTIFICACIÓN FISCAL</span><span>Simulación</span></div>
+<div class="body">${qr(r)}<div style="flex:1;min-width:220px"><div style="font-size:13px;color:var(--mut)">Registro Federal de Contribuyentes</div><div class="rfc">${r.slice(0,10)}<em>${r.slice(10)}</em></div><div style="font-weight:800">${esc(p.full)}</div><div style="font-size:13px;color:var(--mut)">Sin obligaciones fiscales · Alta: 26 de noviembre de 2026</div></div></div></div>
+<p style="margin:16px 0 0;font-weight:800">Anota estos 10 caracteres en tu expediente para ganar el sello 1:</p><div class="big10 disp">${r.slice(0,10)}</div>
+<div class="stats"><div><b class="disp">${fmt(secs)}</b><span>Tu tiempo</span></div><div><b class="disp">${XP}</b><span>XP ganados</span></div><div><b class="disp">${S.errs}</b><span>Errores</span></div></div>
+<div class="top5"><div class="pix"><span>MEJORES TIEMPOS DE HOY</span><span>TIEMPO</span></div>${L.map((x,i)=>`<div class="${x.id===me.id?'me':''}"><span>${i+1}. ${esc(x.n)}</span><span>${fmt(x.s)}</span></div>`).join('')}</div>
+<div class="actions"><button class="btn alt" id="fin">Siguiente grupo</button><button class="btn gold" id="mj">Bonus: ¿Seguro o fraude?</button></div>`));
+snd('win');confetti();say('¡Lo lograste! Ya tienes tu RFC. Siguiente paso en la vida real: tu Contraseña en la app SAT ID.','exito',`Terminaste en ${fmt(secs)}.`);
+$('fin').onclick=inicio;$('mj').onclick=juego;}
+
+const Q=[['Un correo de “sat-pagos.com” dice: paga hoy o suspendemos tu RFC',0],['Sacar tu RFC en sat.gob.mx con tu CURP, sin pagar',1],['Un “gestor” te cobra $500 por tu cita del SAT',0],['Te piden tu Contraseña del SAT por WhatsApp',0],['Agendar tu cita gratis en citas.sat.gob.mx',1],['Alguien te ofrece $2,000 por usar tu RFC para facturar',0],['Activar tu Buzón Tributario registrando tu correo',1],['“Ganaste una devolución: da clic e ingresa tu e.firma”',0],['Guardar tu e.firma en tu propia USB',1],['Descargar tu Constancia de Situación Fiscal desde sat.gob.mx',1],['Un amigo te pide prestada tu e.firma “solo una vez”',0],['Una página oficial que termina en .gob.mx',1]];
+function juego(){let qs=[...Q].sort(()=>Math.random()-.5),i=0,pts=0,combo=0,t=30,iv,done=false;
+go(`<div class="screen"><div class="inner"><div class="gtop pix"><span id="pt">PUNTOS 0</span><span id="tt">30 s</span></div><div class="timer"><i id="tb"></i></div>
+<div class="gcard" id="gc"></div><div class="gbtns"><button class="btn safe" id="b1">Seguro</button><button class="btn fraud" id="b0">Fraude</button></div><div class="combo pix" id="cb"></div></div></div>`);
+say('¡Cuidado con los fraudes! ¿Es seguro o es fraude?','grito','Tienes 30 segundos. Las rachas dan puntos extra.');
+const show=()=>{const g=$('gc');g.style.animation='none';void g.offsetWidth;g.style.animation='';g.textContent=qs[i][0];};show();
+const ans=v=>{if(done)return;const ok=qs[i][1]===v;if(ok){combo++;pts+=combo>=3?2:1;snd('ok');}else{combo=0;snd('bad');$('gc').classList.add('shake');setTimeout(()=>$('gc')&&$('gc').classList.remove('shake'),400);}
+  $('cb').textContent=ok?(combo>=3?`RACHA x${combo} · +2`:'¡BIEN!'):(v?'ERA FRAUDE':'ERA SEGURO');$('cb').style.color=ok?'var(--ok)':'var(--bad)';
+  say(ok?(combo>=3?'¡Estás en racha!':'¡Buen ojo!'):(v?'¡Era fraude! Nadie legítimo te pide eso.':'Eso era seguro, ¡tranquilo!'),ok?'exito':'error');
+  $('pt').textContent='PUNTOS '+pts;i++;if(i>=qs.length)end();else show();};
+$('b1').onclick=()=>ans(1);$('b0').onclick=()=>ans(0);
+iv=setInterval(()=>{t--;if(!$('tt')){clearInterval(iv);return;}$('tt').textContent=t+' s';$('tb').style.width=(t/30*100)+'%';if(t<=0)end();},1000);
+function end(){if(done)return;done=true;clearInterval(iv);const lvl=pts>=12?'Detective anti-fraude':pts>=7?'Buen ojo':'Sigue practicando';snd('win');if(pts>=7)confetti();
+  go(`<div class="screen"><div class="inner" style="text-align:center"><span class="badge"><i class="pix">★</i>${lvl}</span><h2 class="disp" style="font-size:64px;margin:14px 0 4px">${pts} puntos</h2>
+  <p class="lead">Los trámites del SAT son gratis y tu Contraseña y tu e.firma no se prestan.</p><div class="actions" style="justify-content:center"><button class="btn gold" id="fin">Siguiente grupo</button></div></div></div>`);
+  say(pts>=7?'¡Nadie te va a engañar!':'¡Bien hecho! Recuerda: si te cobran o te piden contraseña, es fraude.',pts>=7?'exito':'feliz');$('fin').onclick=inicio;}}
+
+inicio();
+if('serviceWorker' in navigator){addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));}
+}
+</script>
+</body>
+</html>
